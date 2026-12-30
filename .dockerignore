@@ -1,0 +1,17 @@
+target/
+**/__pycache__/
+**/*.pyc
+.venv/
+.env
+*.egg-info/
+dist/
+build/
+.git/
+.github/
+*.md
+!README.md
+docs/
+notebooks/
+*.gguf
+.ruff_cache/
+.pytest_cache/

@@ -1,8 +1,7 @@
 # CLAUDE.md — EULLM Forge (Python)
 
 Loaded automatically when Claude Code works with files under `forge/`.
-Project-wide rules (Git, license, architecture) live in the repo root
-`.claude/CLAUDE.md` and always apply too.
+See CONTRIBUTING.md and CLA.md in this repository for contribution terms.
 
 ## Verticalizzazione Strategy
 

@@ -2,7 +2,7 @@
 # One-time setup for the legal-it-7b pipeline on Leonardo (CINECA).
 # Run ON A LOGIN NODE (internet access) after cloning the repo to $WORK:
 #
-#   git clone https://github.com/eullm/eullm.git "$WORK/eullm"
+#   git clone https://github.com/eullm/forge.git "$WORK/eullm"
 #   cd "$WORK/eullm"
 #   bash forge/scripts/leonardo/setup.sh
 #

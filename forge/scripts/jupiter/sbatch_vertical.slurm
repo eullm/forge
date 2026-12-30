@@ -40,7 +40,7 @@ NORMS="${FORGE_SFT_NORMS:-$(ls "$FORGE_DATA_DIR"/norms-src/legislazione_*.chunks
 SYSTEM_FILE="${FORGE_SFT_SYSTEM_FILE:-$EULLM_REPO/forge/model_cards/legal-it-8b/system-prompt.txt}"
 EULLM_BIN="${EULLM_BIN:-$PROJECT/$USER/eullm-target/sites/release/eullm}"
 RT="${VERT_RUNTIMES:-$PROJECT/$USER/campaign/runtimes}"
-LCPP="$EULLM_REPO/engine/vendor/llama-cpp-rs/llama-cpp-sys-2/llama.cpp"
+LCPP="$EULLM_REPO/vendor/llama.cpp"
 JOB="${SLURM_JOB_ID:-local}"
 mkdir -p "$OUT" "$RUNS/gguf" "$RUNS/power"
 export PYTHONPATH="$EULLM_REPO/forge${PYTHONPATH:+:$PYTHONPATH}"

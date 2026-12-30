@@ -31,7 +31,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src
-COPY engine/vendor/llama-cpp-rs/llama-cpp-sys-2/llama.cpp/ llama.cpp/
+COPY vendor/llama.cpp/ llama.cpp/
 RUN cmake -S llama.cpp -B build \
         -DCMAKE_BUILD_TYPE=Release \
         -DBUILD_SHARED_LIBS=OFF \
@@ -90,7 +90,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 # The converter and the gguf package it reads from beside it, as the
 # submodule pins them, and the quantizer built above. LLAMA_CPP_PATH is where
 # Forge's export stage looks for them.
-ARG LLAMA_CPP=engine/vendor/llama-cpp-rs/llama-cpp-sys-2/llama.cpp
+ARG LLAMA_CPP=vendor/llama.cpp
 COPY ${LLAMA_CPP}/convert_hf_to_gguf.py /opt/llama.cpp/
 COPY ${LLAMA_CPP}/conversion/ /opt/llama.cpp/conversion/
 COPY ${LLAMA_CPP}/gguf-py/ /opt/llama.cpp/gguf-py/

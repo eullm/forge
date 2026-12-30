@@ -41,11 +41,12 @@ set -uo pipefail
 EULLM_REPO="${EULLM_REPO:-$WORK/eullm}"
 # shellcheck disable=SC1091
 source "$EULLM_REPO/forge/scripts/leonardo/env.sh"
+export ENGINE_REPO="${ENGINE_REPO:-$WORK/eullm-engine-src}"
 export RUSTUP_HOME="${RUSTUP_HOME:-$WORK/rustup}"
 export CARGO_HOME="${CARGO_HOME:-$WORK/cargo}"
 export PATH="$CARGO_HOME/bin:$PATH"
 
-LABEL="${EB_LABEL:-$(git -C "$EULLM_REPO" rev-parse --short HEAD)}"
+LABEL="${EB_LABEL:-$(git -C "$ENGINE_REPO" rev-parse --short HEAD)}"
 OUT="$WORK/eullm-engine/$LABEL"
 export CARGO_TARGET_DIR="$WORK/eullm-target/$LABEL"
 die() { echo "[engine] $*" >&2; exit 1; }
@@ -101,7 +102,7 @@ CUDA_LIB="$CUDA_ROOT/targets/x86_64-linux/lib"
 export RUSTFLAGS="-L $CUDA_LIB -L $CUDA_LIB/stubs"
 command -v cmake >/dev/null || module load cmake 2>/dev/null || die "no cmake"
 echo "[engine] libclang $LIBCLANG_PATH, $(cmake --version | head -1)"
-echo "[engine] eullm $(git -C "$EULLM_REPO" log -1 --format='%h %cd' --date=short), into $CARGO_TARGET_DIR"
+echo "[engine] eullm $(git -C "$ENGINE_REPO" log -1 --format='%h %cd' --date=short), into $CARGO_TARGET_DIR"
 # build_engine.sh runs this far on the login node before submitting: what
 # the environment lacks is said in seconds, not after the queue (2026-11-20:
 # two builds waited, started and died in six seconds on the llvm module)
@@ -110,7 +111,7 @@ if [ "${EB_PREFLIGHT:-0}" = 1 ]; then
     exit 0
 fi
 
-cd "$EULLM_REPO" || die "no checkout at $EULLM_REPO"
+cd "$ENGINE_REPO" || die "no checkout at $ENGINE_REPO"
 mkdir -p "$CARGO_TARGET_DIR"
 SECONDS=0
 CMAKE_CUDA_ARCHITECTURES=80 CMAKE_BUILD_PARALLEL_LEVEL="${SLURM_CPUS_PER_TASK:-8}" \
@@ -140,7 +141,7 @@ grep -q "$GCC_LIB/libstdc++" <<<"$CLEAN" || die "$BIN takes the system libstdc++
 
 mkdir -p "$OUT"
 cp "$BIN" "$OUT/eullm.new" && mv "$OUT/eullm.new" "$OUT/eullm"
-git -C "$EULLM_REPO" log -1 --format='%H %cd' --date=iso > "$OUT/commit.txt"
+git -C "$ENGINE_REPO" log -1 --format='%H %cd' --date=iso > "$OUT/commit.txt"
 "$OUT/eullm" --version
 "$OUT/eullm" serve --help 2>&1 | grep -q -- '--no-mmproj' && echo "[engine] serve has --no-mmproj"
 

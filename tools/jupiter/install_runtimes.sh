@@ -20,7 +20,7 @@ ulimit -c 0
 
 RT="$CAMPAIGN_DIR/runtimes"
 BUILD="$RT/llama-build"
-LCPP="$EULLM_REPO/engine/vendor/llama-cpp-rs/llama-cpp-sys-2/llama.cpp"
+LCPP="$EULLM_REPO/vendor/llama.cpp"
 mkdir -p "$RT"
 [ -n "${CUDA_PATH:-}" ] || { echo "[err] no nvcc: module load CUDA"; exit 1; }
 command -v cmake >/dev/null || eullm_module load CMake || true

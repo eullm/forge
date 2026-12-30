@@ -65,7 +65,7 @@ I numeri di questa pagina sono ottenuti con questo retrieval, che pesa in tutto 
 3. [Qwen3-Reranker-0.6B](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B) riordina i primi 20;
 4. i primi 3 testi vanno nel prompt.
 
-L'implementazione è nel modulo `eullm_forge.eval.dense` di [eullm-forge](https://github.com/eullm/eullm/tree/main/forge). La raccolta normativa si costruisce dai pacchetti AKN OpenData di [Normattiva](https://dati.normattiva.it) con `forge/scripts/prepare_legislation.py`.
+L'implementazione è nel modulo `eullm_forge.eval.dense` di [eullm-forge](https://github.com/eullm/forge/tree/main/forge). La raccolta normativa si costruisce dai pacchetti AKN OpenData di [Normattiva](https://dati.normattiva.it) con `forge/scripts/prepare_legislation.py`.
 
 ### EULLM Engine
 

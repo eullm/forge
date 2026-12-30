@@ -13,16 +13,16 @@
 #   WANDB_API_KEY   — (optional) for live training metrics.
 #
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/eullm/eullm/feat/legal-it/forge/scripts/setup_training_env.sh \
+#   curl -fsSL https://raw.githubusercontent.com/eullm/forge/main/forge/scripts/setup_training_env.sh \
 #       | HF_TOKEN=hf_xxx HF_DATASET=primoco/legal_it_pretraining bash
 #
 # Idempotent: re-running it will pick up where the previous run left off.
 
 set -euo pipefail
 
-REPO_URL="${REPO_URL:-https://github.com/eullm/eullm.git}"
-BRANCH="${BRANCH:-feat/legal-it}"
-WORKDIR="${WORKDIR:-$HOME/eullm}"
+REPO_URL="${REPO_URL:-https://github.com/eullm/forge.git}"
+BRANCH="${BRANCH:-main}"
+WORKDIR="${WORKDIR:-$HOME/eullm-forge}"
 DATA_DIR="${DATA_DIR:-$HOME/datasets/legal_it}"
 TARBALL_NAME="${TARBALL_NAME:-legal_it_pretraining.tar.gz}"
 

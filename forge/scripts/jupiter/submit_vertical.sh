@@ -17,7 +17,7 @@ REPO="$(cd "$HERE/../../.." && pwd)"
 SFT="${VERT_SFT:-$FORGE_RUN_DIR/sft-ob1}"
 EULLM_BIN="${EULLM_BIN:-$PROJECT/$USER/eullm-target/sites/release/eullm}"
 RT="${VERT_RUNTIMES:-$PROJECT/$USER/campaign/runtimes}"
-LCPP="$REPO/engine/vendor/llama-cpp-rs/llama-cpp-sys-2/llama.cpp"
+LCPP="$REPO/vendor/llama.cpp"
 bad=0
 for arm in ${VERT_ARMS:-p-m8i p-q4b}; do
     [ -f "$SFT/$arm/merged/config.json" ] && echo "[ok] $arm: $SFT/$arm/merged" ||

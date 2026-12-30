@@ -29,18 +29,19 @@ EULLM_REPO="${EULLM_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 export EULLM_REPO
 # shellcheck disable=SC1091
 source "$EULLM_REPO/forge/scripts/leonardo/env.sh"
+export ENGINE_REPO="${ENGINE_REPO:-$WORK/eullm-engine-src}"
 
 export RUSTUP_HOME="${RUSTUP_HOME:-$WORK/rustup}"
 export CARGO_HOME="${CARGO_HOME:-$WORK/cargo}"
 export PATH="$CARGO_HOME/bin:$PATH"
 
-LABEL="${1:-$(git -C "$EULLM_REPO" rev-parse --short HEAD)}"
+LABEL="${1:-$(git -C "$ENGINE_REPO" rev-parse --short HEAD)}"
 
 LCPP="engine/vendor/llama-cpp-rs/llama-cpp-sys-2/llama.cpp"
-[ -f "$EULLM_REPO/$LCPP/CMakeLists.txt" ] ||
-    { echo "[engine] the llama.cpp submodule is missing: git -C $EULLM_REPO submodule update --init --recursive" >&2; exit 1; }
-case "$(git -C "$EULLM_REPO" submodule status "$LCPP")" in
-    +*|-*) echo "[engine] llama.cpp is not at the commit this checkout wants: git -C $EULLM_REPO submodule update --init --recursive" >&2
+[ -f "$ENGINE_REPO/$LCPP/CMakeLists.txt" ] ||
+    { echo "[engine] the llama.cpp submodule is missing: git -C $ENGINE_REPO submodule update --init --recursive" >&2; exit 1; }
+case "$(git -C "$ENGINE_REPO" submodule status "$LCPP")" in
+    +*|-*) echo "[engine] llama.cpp is not at the commit this checkout wants: git -C $ENGINE_REPO submodule update --init --recursive" >&2
            exit 1 ;;
 esac
 
@@ -52,9 +53,9 @@ if ! command -v cargo >/dev/null; then
 fi
 # edition 2024 needs a recent toolchain: stable, brought up to date
 rustup update stable --no-self-update >/dev/null
-echo "[engine] $(cargo --version), llama.cpp $(git -C "$EULLM_REPO/$LCPP" log -1 --format='%h %cd' --date=short)"
+echo "[engine] $(cargo --version), llama.cpp $(git -C "$ENGINE_REPO/$LCPP" log -1 --format='%h %cd' --date=short)"
 
-cd "$EULLM_REPO"
+cd "$ENGINE_REPO"
 cargo fetch --locked
 echo "[engine] crates fetched into $CARGO_HOME"
 
@@ -63,7 +64,7 @@ echo "[engine] crates fetched into $CARGO_HOME"
 ( EB_PREFLIGHT=1 EB_LABEL="$LABEL" bash "$EULLM_REPO/forge/scripts/leonardo/sbatch_build_engine.slurm" ) >&2 ||
     { echo "[engine] preflight failed: nothing submitted" >&2; exit 1; }
 
-mkdir -p "$EULLM_REPO/logs"
+mkdir -p "$ENGINE_REPO/logs"
 sbatch --parsable -J "eullm-build-engine-$LABEL" \
     --export=ALL,EB_LABEL="$LABEL",RUSTUP_HOME="$RUSTUP_HOME",CARGO_HOME="$CARGO_HOME" \
     "$EULLM_REPO/forge/scripts/leonardo/sbatch_build_engine.slurm"
