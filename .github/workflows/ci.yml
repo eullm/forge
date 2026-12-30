@@ -89,7 +89,7 @@ jobs:
   docker:
     name: Forge
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
         with:
@@ -116,7 +116,7 @@ jobs:
       # random, its shape and tokenizer Qwen3's (the tokenizer is a few MB, no
       # weights, pinned to a commit), so the converter has to recognize it
       # exactly as it would a real one. The engine loads the result in the
-      # next job.
+      # manual interoperability check below.
       - name: Forge exports a model to GGUF
         run: |
           mkdir -p work/tokenizer
@@ -139,33 +139,24 @@ jobs:
           EOF
           docker run --rm -v "$PWD/work:/work" eullm/forge:ci \
             export /work/tiny-qwen3 -o /work/tiny-qwen3.gguf --quant q4_k_m
-          ls -l work/tiny-qwen3.gguf
+          test -s work/tiny-qwen3.gguf
+          test "$(head -c 4 work/tiny-qwen3.gguf)" = GGUF
 
-      - uses: actions/upload-artifact@v7
-        with:
-          name: tiny-qwen3-gguf
-          path: work/tiny-qwen3.gguf
-          retention-days: 1
-
-  engine-interop:
-    if: github.event_name == 'workflow_dispatch'
-    needs: docker
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    steps:
+      # Keep the exported model on this runner. Only manual runs build Engine.
       - uses: actions/checkout@v7
+        if: github.event_name == 'workflow_dispatch'
         with:
           repository: eullm/eullm
+          path: engine-interop
           submodules: recursive
           persist-credentials: false
-      - uses: actions/download-artifact@v8
-        with:
-          name: tiny-qwen3-gguf
       - name: Load the exported model with Engine
+        if: github.event_name == 'workflow_dispatch'
+        working-directory: engine-interop
         run: |
           docker compose up -d --build engine
           curl -sf --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:11434/api/version
-          docker compose cp tiny-qwen3.gguf engine:/models/tiny-qwen3.gguf
+          docker compose cp ../work/tiny-qwen3.gguf engine:/models/tiny-qwen3.gguf
           curl -sf http://127.0.0.1:11434/api/chat \
             -H 'Content-Type: application/json' \
             -d '{"model":"tiny-qwen3","messages":[{"role":"user","content":"Ciao"}],"stream":false,"options":{"num_predict":8,"temperature":0}}' \
