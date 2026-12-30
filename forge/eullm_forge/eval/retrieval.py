@@ -27,6 +27,7 @@ import json
 import math
 import re
 from collections import Counter
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -91,6 +92,13 @@ def tokens(text: str) -> list[str]:
     """Normalised words worth matching on."""
     return [w for w in normalize_text(text).split()
             if w not in _STOP and (len(w) > 2 or w.isdigit())]
+
+
+def as_codes(code: str | Collection[str] | None) -> frozenset[str] | None:
+    """A code filter as a set: one code, several, or None for no filter."""
+    if not code:
+        return None
+    return frozenset([code]) if isinstance(code, str) else frozenset(code)
 
 
 def named_code(text: str) -> str | None:
@@ -257,6 +265,10 @@ class NormIndex:
         nums = named_articles(question)
         if not code or not nums:
             return []
+        return self.lookup(code, nums)
+
+    def lookup(self, code: str, nums: list[str]) -> list[dict]:
+        """Records of the given article numbers of one code, by exact lookup."""
         hits = [(len(arts), i)
                 for i, (r, arts) in enumerate(zip(self.records, self._arts, strict=True))
                 if r.get("code") == code and set(arts) & set(nums)]
@@ -265,14 +277,15 @@ class NormIndex:
         hits.sort(key=lambda h: (h[0] > 3, h[1]))
         return [self.records[i] for _, i in hits]
 
-    def bm25(self, question: str, k: int, code: str | None = None) -> list[dict]:
+    def bm25(self, question: str, k: int, code: str | Collection[str] | None = None) -> list[dict]:
         """The k records BM25 ranks highest for the question, within ``code``
-        when the question names one."""
+        when the question names one (a set of codes: within any of them)."""
         q = tokens(question)
         n = len(self._docs)
+        codes = as_codes(code)
         scores = []
         for i, d in enumerate(self._docs):
-            if code and self.records[i].get("code") != code:
+            if codes and self.records[i].get("code") not in codes:
                 continue
             length = sum(d.values())
             s = 0.0

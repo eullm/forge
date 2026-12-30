@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import random
 import sys
 import time
 from pathlib import Path
@@ -118,12 +119,16 @@ def graded_path(path: Path, out_dir: Path | None = None) -> Path:
 
 def grade_file(path: Path, grader: ReferenceGrader, *, batch_size: int = 1,
                quiet: bool = False, rubric: str = "v1",
-               out_dir: Path | None = None) -> list[Grade]:
+               out_dir: Path | None = None, shuffle_seed: int | None = None) -> list[Grade]:
     """Grade every line of one answers file; write the .graded.jsonl beside it.
 
     With a ``chat_fn`` that has a ``batch`` method, ``batch_size`` prompts
     go through it at once. ``quiet`` prints nothing per item: an item id of
-    the held-out exam names the article it asks about.
+    the held-out exam names the article it asks about. ``shuffle_seed``
+    grades the prompts in another order, so each is batched beside other
+    prompts (other padding), and writes them back in the file's order: the
+    same answers graded twice that way show how much a grade owes to its
+    neighbours in the batch (scripts/judge_consistency.py).
     """
     rows = [json.loads(line) for line in path.open(encoding="utf-8") if line.strip()]
     if rubric in ("v2", "v3"):
@@ -134,12 +139,20 @@ def grade_file(path: Path, grader: ReferenceGrader, *, batch_size: int = 1,
     prompts = [grader.prompt(r["question"], r.get("reference", ""), r["answer"],
                              r.get("rubric", "")) for r in rows]
     batch = getattr(grader.chat_fn, "batch", None)
-    raw: list[str] = []
-    for i in range(0, len(prompts), batch_size):
-        chunk = prompts[i:i + batch_size]
-        raw.extend(batch(chunk) if batch and batch_size > 1 else
-                   [grader.chat_fn(p) for p in chunk])
+    order = list(range(len(prompts)))
+    if shuffle_seed is not None:
+        random.Random(shuffle_seed).shuffle(order)
+    raw_in_order: list[str] = []
+    for i in range(0, len(order), batch_size):
+        chunk = [prompts[j] for j in order[i:i + batch_size]]
+        raw_in_order.extend(batch(chunk) if batch and batch_size > 1 else
+                            [grader.chat_fn(p) for p in chunk])
+    raw = [""] * len(prompts)
+    for j, text in zip(order, raw_in_order, strict=True):
+        raw[j] = text
     grades = [ReferenceGrader.parse(t) for t in raw]
+    judged = {"batch_size": batch_size, **({"shuffle_seed": shuffle_seed}
+                                           if shuffle_seed is not None else {})}
     pairs = list(zip(rows, grades, strict=True))
     out = graded_path(path, out_dir)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -147,7 +160,7 @@ def grade_file(path: Path, grader: ReferenceGrader, *, batch_size: int = 1,
         for r, g in pairs:
             if not quiet:
                 print(f"[judge] {label_of(path):<22} {r['id']:<20} {g.label}", flush=True)
-            f.write(json.dumps({**r, "grade": g.label, "why": g.rationale},
+            f.write(json.dumps({**r, "grade": g.label, "why": g.rationale, "judged": judged},
                                ensure_ascii=False) + "\n")
     return grades
 
@@ -240,6 +253,9 @@ def main() -> int:
                          "answers, so grades under another rubric do not overwrite these")
     ap.add_argument("--regrade", action="store_true",
                     help="grade again files already graded (e.g. with another --model)")
+    ap.add_argument("--shuffle-seed", type=int,
+                    help="grade the answers in an order shuffled with this seed (other batch "
+                         "neighbours), written back in the file's order")
     args = ap.parse_args()
 
     files = [p for p in args.answers if not p.name.endswith(".graded.jsonl")]
@@ -255,7 +271,8 @@ def main() -> int:
     grader = ReferenceGrader(Greedy(args.model))
     for path in todo:
         grades = grade_file(path, grader, batch_size=args.batch_size, quiet=args.quiet,
-                            rubric=args.rubric, out_dir=args.graded_dir)
+                            rubric=args.rubric, out_dir=args.graded_dir,
+                            shuffle_seed=args.shuffle_seed)
         note = unreadable_note(grades, path)
         if note:
             print(f"[judge] {label_of(path)}: WARNING {note}", flush=True)
