@@ -2676,3 +2676,107 @@ own judge (rubric v3), about 20 GPU-hours; a CPU job after every judge writes
 `$WORK/eval/retrieval-x/summary-<job>.out` (`retrieval_x_summary.sh`): the
 requirements by program with the column testi per condition, each condition
 against `k3` per model, each model against the candidate per condition.
+
+**Results (29-12; correct answers by the judge, rubric v3).** Practical
+development exam, 145 questions:
+
+| | k3 | exp3 | k6 | need6 |
+|---|---:|---:|---:|---:|
+| the 8B candidate `r2l-k850-g1-opd200` | 81 | 81 | 89 | 100 |
+| `r2l-steps-8b-quote` | 83 | 93 | 94 | 105 |
+| CPT 14B + OPD, seed 0 | 85 | 87 | 96 | 105 |
+| CPT 14B + OPD, seed 1 | 85 | 90 | 97 | 105 |
+| questions with every needed text given (testi) | 63 (43%) | 90 (62%) | 95 (66%) | 145 |
+
+`need6` is above `k3` by 19 to 22 for every model (p < 0.001), and above
+`k6` by about 11 while giving fewer texts (105 added over 145 questions, about
+3.7 texts a question): the right texts count, not more of them. `k6` is above
+`k3` by 8 to 12, significant for three models (the candidate 16:8, p = 0.15);
+`exp3` only for r2l (+10, p = 0.013). Asked twice, `k3` against the round's
+own answers moves 1 to 4 questions a model. Against the candidate no model is
+ahead at p < 0.05 in any condition but one (r2l with `exp3`, 19:7, p = 0.029):
+the 14B seeds are 15:11 at `k3` (p = 0.56), 17:10 and 16:8 at `k6`, 17:12 and
+16:11 at `need6`. On devbig (472) the texts added cost (`exp3` adds 1,364
+texts): the candidate 451 and 448, r2l 447 and 446, the 14B seeds 440 and 438,
+450 and 442 (seed 1 2:10, p = 0.039); at `k3` seed 0 is below the candidate
+(6:17, p = 0.035).
+
+**Read before concluding** (`compare_graded.py --show 5`, the candidate, `k3`
+against `need6`). The five questions `need6` wins are real: in four, the
+three texts retrieved were of another act (the c.p.c. for a question on the
+c.c., the Constitution for one on the codice del consumo) and the model said
+so and abstained; in one it cited arts. 118 and 120 for 124 and 125. Of the
+four `k3` wins, one is real (art. 598 c.p.p., where the added text pulled the
+answer to art. 512) and three are the judge's: on art. 241 c.p.c. two
+identical answers got two grades; on `ricorsi-8` the answer failed for
+naming the act loosely; on arts. 606-607 c.p.p. the more complete answer
+failed. The judge sees the question, the reference, the rubric and the
+answer, never the texts the model was given, so two identical answers to one
+question are one prompt: what differs is the batch around it (eight prompts,
+left padding, bf16, a mixture of experts). So no difference between models
+of a few questions is a conclusion until the judge is measured
+(section 48), and what decides the next step is the retrieval: the candidate
+is given every needed text for 43% of the questions.
+
+## 48. 2026-12-30: the retrievers measured apart from the models, and the judge measured against itself
+
+Asked on 30-12: compare the retrievers, BM25 fused with dense embeddings
+included, with the explicit recognition of the norms cited, the filter by
+code and act, several sizes of the pool of candidates; measure the
+embedding model's and the reranker's contributions apart, the full coverage
+of the articles needed, the latency, the memory and the compute; keep the
+whole pipeline runnable on consumer hardware; and check the judge's
+inconsistencies before any definitive conclusion on the models.
+
+**The retrievers** (`scripts/retrieval_bench.py`, its logic in
+`eullm_forge/eval/retrieval_bench.py`, `plans/2026-12-30-retrievers.sh`). No
+model is asked a question: for each configuration and each question of the
+practical development exam and of devbig (articles named, and asked by
+topic; the absent articles left out), whether the first 3, 6 and 10 texts
+hold **every** article the answer needs (`full@k`, the measure that moved the
+answers in section 47), at least one, the share found, and the characters
+they put in the prompt. Each part varies alone, against the retriever every
+exam has used (BM25 and Qwen3-Embedding-0.6B fused by RRF, the first 20
+reordered by Qwen3-Reranker-0.6B, a named article first by exact lookup,
+rankings kept inside the code a question names):
+
+* first stage: BM25 alone; each of five embedding models alone and fused with
+  BM25 (Granite Embedding R2 97M and 311M, Apache 2.0, Italian among their
+  languages; Qwen3-Embedding 0.6B, 4B, 8B);
+* reranker: none, bge-reranker-v2-m3 (0.57B, Apache 2.0), Qwen3-Reranker
+  0.6B, 4B, 8B, each over each first stage, so the embedder's and the
+  reranker's shares are read apart;
+* pool: 10, 20, 50 and 100 candidates read by the reranker;
+* code filter: none; the code named (as now); named in more of the ways it is
+  written (`cod. civ.`, `Cost.`, `d.lgs. 206/2005`); a code voted by the
+  first ten candidates when none is named; the item's own codes (an upper
+  bound, not a retriever);
+* explicit lookup of a named article: off; on (as now); also for an article
+  named without its code, the code then taken from the first candidate of a
+  code that has that article.
+
+Per model, measured in the jobs: parameters, GPU memory (loaded, at most,
+weights included), the time of one question on the A100 (embedded alone, as
+the exams do) and, up to 1.5 B parameters, on the job's eight CPU cores in
+float32, tokens and GFLOPs a question (2 × parameters × tokens), the corpus's
+encoding time, the index's size; per retriever, the time a question of the
+whole retrieval on the GPU and on the CPU, and its GPU memory beside the
+answering model's GGUF (the 8B Q4_K_M and the 14B), with the smallest
+consumer card it fits (8, 12, 16, 24 GB); the context's memory is an
+assumption (1.5 GiB), said as one. The report first replays the exams' own
+retriever, with the reranker's scores of the exams' own candidates in the
+exams' order and batches, against the articles the `k3` and `k6` exams
+recorded, question by question: if they differ, its tables are not what the
+models were given. It also says how much the reranker's batches alone move
+the three texts given (the same scores, computed beside other texts).
+
+**The judge** (`scripts/judge_consistency.py`; `judge_answers.py
+--shuffle-seed`). Every answers file of section 47 (and devbig `k6`, after
+its own judge) graded again twice, one prompt at a time and in a shuffled
+order, into `regrade-bs1/` and `regrade-shuf1/`. The report: within each
+grading, the prompts met more than once and how often their grades differ
+(none should, one prompt at a time, if the batch is the cause); per file, the
+grades that move between gradings and Cohen's kappa; every comparison with
+the candidate under each grading, the majority of the three, and the answers
+the three agree on, with whether it keeps its sign and its side of p = 0.05.
+A comparison that does not is the judge's.
