@@ -1,0 +1,1 @@
+The ReflexBench helpers are an AGPL snapshot from eullm/eullm at 91557a6465760140822c0a3fa37c9b6541b33569, under the same paths. They keep regression grading, decision qualification and RAG prompts reproducible without installing Engine. Compare against that baseline when updating. The full benchmark runner remains upstream.

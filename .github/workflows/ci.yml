@@ -146,3 +146,29 @@ jobs:
           name: tiny-qwen3-gguf
           path: work/tiny-qwen3.gguf
           retention-days: 1
+
+  engine-interop:
+    if: github.event_name == 'workflow_dispatch'
+    needs: docker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: eullm/eullm
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: tiny-qwen3-gguf
+      - name: Load the exported model with Engine
+        run: |
+          docker compose up -d --build engine
+          curl -sf --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:11434/api/version
+          docker compose cp tiny-qwen3.gguf engine:/models/tiny-qwen3.gguf
+          curl -sf http://127.0.0.1:11434/api/chat \
+            -H 'Content-Type: application/json' \
+            -d '{"model":"tiny-qwen3","messages":[{"role":"user","content":"Ciao"}],"stream":false,"options":{"num_predict":8,"temperature":0}}' \
+            | tee answer.json
+          echo
+          jq -e '.done and .eval_count > 0' answer.json
